@@ -47,12 +47,18 @@ my-mini-fs/
     client.rs
     commands/
       mod.rs
+      bucket.rs
+      copy.rs
+      delete.rs
       upload.rs
       download.rs
       list.rs
-      delete.rs
-      upload_dir.rs
+      move_object.rs
+      multipart_upload.rs
       save_key.rs
+      stat.rs
+      sync.rs
+      upload_dir.rs
     main.rs
     config.rs
     error.rs
@@ -62,28 +68,33 @@ my-mini-fs/
 当前已支持命令：
 
 ```text
+bucket      创建、列出、删除 bucket
 upload       上传单个文件
 download     下载单个文件
-list         列出 bucket 内对象
+list         列出 bucket 内对象，支持 prefix
 delete       删除对象
-upload-dir   上传目录下一级文件
+stat         查看对象元信息
+cp           复制对象
+mv           移动或重命名对象
+upload-dir   递归上传目录
 save-key     保存密钥到 keyring
+sync         同步本地目录到远程前缀
 ```
 
 当前主要问题：
 
-1. 没有 README；
-2. 没有 bucket 创建/删除/列出命令；
-3. `list` 不支持按 prefix 模拟目录；
-4. `upload-dir` 只上传一级目录，不递归；
-5. 下载时会把整个文件读入内存；
-6. 下载失败可能留下半成品文件；
-7. 下载不会自动创建父目录；
-8. 没有复制、移动、重命名功能；
-9. `save-key` 只写不读，功能不完整；
-10. `Cargo.toml` 有部分依赖暂未使用；
+1. README 已添加，后续可继续补充课程报告内容；
+2. bucket 创建/删除/列出命令已添加；
+3. `list` 已支持按 prefix 模拟目录；
+4. `upload-dir` 已支持递归上传；
+5. 下载已改为流式写入；
+6. 下载已使用 `.part` 临时文件，失败时不污染目标文件；
+7. 下载前已自动创建父目录；
+8. 已支持复制、移动、重命名功能；
+9. `save-key` 已支持写入 keyring，配置加载时会读取 keyring 作为默认凭据；
+10. 已清理当前明显未使用的依赖；
 11. 功能模块已按上传、下载、列出、删除等命令拆分，后续仍需继续优化模块内部实现；
-12. 缺少测试和手动验收流程。
+12. 已添加基础单元测试，仍建议配合真实 RustFS 做端到端验收。
 
 ---
 
@@ -118,15 +129,15 @@ save-key     保存密钥到 keyring
 
 ### 第三阶段：提升可靠性和扩展性
 
-后续再做：
+当前完成状态：
 
-1. 补全 keyring 读取逻辑；
-2. 增加重试机制；
-3. 优化错误类型；
-4. 上传进度条改为真实进度；
-5. 增加 `sync` 同步命令；
-6. 目录上传支持并发；
-7. 支持大文件分片上传。
+1. keyring 读取逻辑已补全；
+2. 已对上传、下载、列表操作增加有限重试；
+3. 错误类型已按主要命令失败路径做基础细分；
+4. 上传进度条已改为真实进度；
+5. `sync` 同步命令已添加；
+6. 目录上传已支持并发；
+7. 已支持大文件分片上传。
 
 ---
 
@@ -367,7 +378,7 @@ cargo run -- list docs/
 
 避免下载大文件时一次性把整个文件读入内存。
 
-### 当前问题代码
+### 原问题代码
 
 ```rust
 let bytes = response
@@ -528,7 +539,7 @@ ls ./downloads/nested/hello.txt
 
 ### 目标
 
-当前 `upload-dir` 只上传一级文件。需要支持子目录递归。
+原 `upload-dir` 只上传一级文件。需要支持子目录递归。
 
 ### 示例
 
@@ -866,7 +877,7 @@ cargo run -- list
 
 避免部分文件失败但命令仍然显示成功。
 
-### 当前问题
+### 原问题
 
 ```rust
 if let Err(e) = upload_file(...).await {
@@ -931,9 +942,9 @@ cargo test
 
 ---
 
-## 任务 15：补全 keyring 读取逻辑
+## 任务 15：补全 keyring 读取逻辑（已完成）
 
-### 当前问题
+### 原问题
 
 `save-key` 只保存密钥：
 
@@ -941,7 +952,7 @@ cargo test
 entry.set_password(...)
 ```
 
-但 `FsConfig::load()` 不读取 keyring。
+`FsConfig::load()` 已读取 keyring，并将其作为低于配置文件和环境变量、高于默认值的凭据来源。
 
 ### 优化方向
 
@@ -961,7 +972,7 @@ entry.set_password(...)
 
 ---
 
-## 任务 16：增加重试机制
+## 任务 16：增加重试机制（已完成）
 
 ### 目标
 
@@ -969,7 +980,7 @@ entry.set_password(...)
 
 ### 可重试操作
 
-优先考虑：
+当前已覆盖：
 
 ```text
 list
@@ -983,9 +994,9 @@ upload
 
 ---
 
-## 任务 17：优化错误类型
+## 任务 17：优化错误类型（已完成）
 
-### 当前问题
+### 原问题
 
 很多错误统一包成：
 
@@ -993,26 +1004,32 @@ upload
 FsError::Other(String)
 ```
 
-### 可改进为
+### 当前实现
+
+当前错误类型已保留通用 `Other(String)`，同时对主要命令失败路径做了基础细分：
 
 ```rust
 UploadFailed(String)
 DownloadFailed(String)
 ListFailed(String)
 DeleteFailed(String)
+BucketFailed(String)
+CopyFailed(String)
+StatFailed(String)
+SyncFailed(String)
 InvalidPath(String)
 InvalidObjectName(String)
 ```
 
 ### 原则
 
-不要过度设计。只有当错误处理变复杂时再细分。
+不要过度设计。当前只细分用户最常见的命令失败和路径错误；配置格式、汇总错误和兜底异常仍保留在 `Other(String)`。
 
 ---
 
-## 任务 18：上传进度条改为真实进度
+## 任务 18：上传进度条改为真实进度（已完成）
 
-### 当前问题
+### 原问题
 
 上传进度条上传完成后一次性推进：
 
@@ -1020,7 +1037,11 @@ InvalidObjectName(String)
 pb.inc(file_size);
 ```
 
-### 优化方向
+### 当前实现
+
+上传请求体现在通过 `ProgressReader -> ReaderStream -> ByteStream::from_body_1_x` 构造。每次读取本地文件块都会推进进度条；重试上传时会先重置进度条位置，避免失败重试导致进度累计失真。
+
+### 优化方向（已落地）
 
 构造一个带进度统计的 async stream，让每读取一块本地文件就更新进度条。
 
@@ -1030,7 +1051,7 @@ pb.inc(file_size);
 
 ---
 
-## 任务 19：添加 sync 命令
+## 任务 19：添加 sync 命令（已完成）
 
 ### 目标
 
@@ -1051,50 +1072,78 @@ my-mini-fs sync ./local backup/
 6. hash 相同：跳过
 ```
 
+当前实现遵循上述初版规则。若远程元信息查询失败，会尝试上传该文件；上传失败会计入失败统计并在最终返回错误。
+
 ### 注意
 
 不要第一阶段就做，复杂度较高。
 
 ---
 
+## 任务 20：支持大文件分片上传（已完成）
+
+### 目标
+
+避免大文件上传时单请求过大，并为后续断点续传、并发分片和性能调优留下扩展点。
+
+### 当前实现
+
+超过阈值的大文件会自动走 S3 multipart upload：
+
+```text
+create_multipart_upload
+upload_part
+complete_multipart_upload
+```
+
+上传任一分片失败时，会尽力执行 `abort_multipart_upload`，避免在服务端残留未完成上传。
+
+### 当前参数
+
+```text
+multipart threshold = 64 MiB
+part size = 8 MiB
+```
+
+小文件继续走 `put_object`，并复用同一套真实上传进度统计。
+
+### 后续优化
+
+当前分片上传按顺序上传分片。后续如果要进一步优化性能，可以在保持 part number 顺序汇总的前提下增加分片并发。
+
+---
+
 # 推荐代码结构调整
 
-当前 `main.rs` 已经承担了太多职责。功能继续增加后，建议逐步拆分。
+当前 `main.rs` 已经只保留入口和命令分发前的配置加载。功能实现已按命令拆分到 `commands/` 目录。
 
-## 简单拆分方案
+## 当前拆分方案
 
 ```text
 src/
-  main.rs          # 入口、命令分发
+  main.rs          # 入口、配置加载、客户端初始化
+  cli.rs           # CLI 参数和子命令定义
+  client.rs        # S3 client 初始化
   config.rs        # 配置加载
   error.rs         # 错误定义
-  utils.rs         # hash、进度条、路径转换
-  operations.rs    # 上传、下载、列出、删除、复制、移动等操作
-```
-
-## 更细拆分方案
-
-```text
-src/
-  main.rs
-  cli.rs
-  config.rs
-  error.rs
-  s3_client.rs
-  utils.rs
+  utils.rs         # hash、进度条、路径转换、重试
   commands/
-    mod.rs
-    upload.rs
-    download.rs
-    list.rs
-    delete.rs
-    bucket.rs
-    copy.rs
-    move_object.rs
-    stat.rs
+    mod.rs              # 命令分发
+    bucket.rs           # bucket 管理
+    upload.rs           # 单文件上传入口
+    multipart_upload.rs # 大文件分片上传细节
+    download.rs         # 下载
+    list.rs             # 列表
+    delete.rs           # 删除
+    copy.rs             # 复制
+    move_object.rs      # 移动/重命名
+    stat.rs             # 元信息查询
+    upload_dir.rs       # 递归目录上传
+    sync.rs             # 本地到远程同步
+    save_key.rs         # keyring 写入
 ```
 
-对于当前项目，建议先用简单拆分方案，避免过早复杂化。
+后续继续优化时，优先保持这个命令级拆分，不再回退到单个 `operations.rs`。
 
 ---
 
@@ -1117,7 +1166,7 @@ src/
 12. upload-dir 成功/失败统计
 13. 清理 warning 和无用依赖
 14. 添加基础单元测试
-15. 再考虑 keyring / sync / 重试 / 并发
+15. keyring / sync / 重试 / 并发 / 大文件分片上传已完成，后续可继续做真实性能调优和端到端验收
 ```
 
 每做完一个任务，都运行：
@@ -1138,7 +1187,16 @@ cargo test
 
 # 手动验收流程建议
 
-当第一、二阶段完成后，可以用下面流程整体验证。
+当第一、二、三阶段完成后，可以用下面流程整体验证。需要先保证 RustFS S3 API 在 `127.0.0.1:9000` 可访问。
+
+如果使用 `~/workspace/rustfs/docker-compose-simple.yml` 启动 RustFS，请使用该 compose 文件里的默认凭据：
+
+```bash
+export MINI_FS_ENDPOINT="http://127.0.0.1:9000"
+export MINI_FS_ACCESS_KEY="accesskey"
+export MINI_FS_SECRET_KEY="secretkey"
+export MINI_FS_BUCKET="my-bucket"
+```
 
 ## 1. 创建测试文件
 

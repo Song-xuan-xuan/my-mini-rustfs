@@ -14,7 +14,7 @@ pub(super) async fn delete_file(
         .key(object_name)
         .send()
         .await
-        .map_err(|e| FsError::Other(format!("删除失败: {e}")))?;
+        .map_err(|e| FsError::DeleteFailed(e.to_string()))?;
 
     info!("删除成功: {}", object_name);
     println!("删除成功: {}", object_name);

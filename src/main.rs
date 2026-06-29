@@ -17,8 +17,8 @@ async fn main() -> Result<(), FsError> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    let mut config = FsConfig::load()?;
     let cli = Cli::parse();
+    let mut config = FsConfig::load()?;
     cli.apply_overrides(&mut config);
 
     let client = build_s3_client(&config).await;

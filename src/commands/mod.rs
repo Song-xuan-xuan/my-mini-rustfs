@@ -1,7 +1,13 @@
+mod bucket;
+mod copy;
 mod delete;
 mod download;
 mod list;
+mod move_object;
+mod multipart_upload;
 mod save_key;
+mod stat;
+mod sync;
 mod upload;
 mod upload_dir;
 
@@ -16,16 +22,32 @@ pub async fn execute_command(
     command: &Commands,
 ) -> Result<(), FsError> {
     match command {
+        Commands::Bucket { command } => bucket::execute_bucket_command(client, command).await,
         Commands::Upload {
             local_path,
             object_name,
-        } => upload::upload_file(client, config, local_path, object_name).await,
+        } => {
+            let object_name = upload::resolve_object_name(local_path, object_name.as_deref())?;
+            upload::upload_file(client, config, local_path, &object_name).await
+        }
         Commands::Download {
             object_name,
             local_path,
         } => download::download_file(client, config, object_name, local_path).await,
-        Commands::List => list::list_files(client, config).await,
+        Commands::List { prefix } => list::list_files(client, config, prefix.as_deref()).await,
         Commands::Delete { object_name } => delete::delete_file(client, config, object_name).await,
+        Commands::Stat { object_name } => stat::stat_object(client, config, object_name).await,
+        Commands::Copy {
+            source_key,
+            dest_key,
+        } => copy::copy_object(client, config, source_key, dest_key).await,
+        Commands::Move {
+            source_key,
+            dest_key,
+        } => move_object::move_object(client, config, source_key, dest_key).await,
+        Commands::Sync { local_dir, prefix } => {
+            sync::sync_dir(client, config, local_dir, prefix).await
+        }
         Commands::UploadDir { local_dir, prefix } => {
             upload_dir::upload_dir(client, config, local_dir, prefix).await
         }
