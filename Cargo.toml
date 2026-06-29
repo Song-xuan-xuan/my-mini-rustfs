@@ -1,0 +1,39 @@
+[package]
+name = "my-mini-fs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# 异步运行时
+tokio = { version = "1", features = ["full"] }
+# HTTP 客户端
+reqwest = { version = "0.11", features = ["json", "stream"] }
+# 序列化/反序列化
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde-xml-rs = "0.6"
+futures-util = "0.3"
+dirs = "5"
+# CLI 构建
+clap = { version = "4", features = ["derive", "cargo"] }
+# 错误处理
+thiserror = "1.0"
+# 结构化日志
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# 进度条
+indicatif = "0.17"
+# 哈希校验（文件完整性）
+sha2 = "0.10"
+hex = "0.4"
+# 重试机制
+backoff = { version = "0.4", features = ["tokio", "futures"] }
+# 配置管理
+config = { version = "0.13", features = ["toml"] }
+# 密钥安全存储
+keyring = "2.0"
+# 并发控制
+tokio-util = { version = "0.7", features = ["io"] }
+aws-config = "1"
+aws-sdk-s3 = "1"
+aws-credential-types = "1"
