@@ -4,7 +4,6 @@ mod delete;
 mod download;
 mod list;
 mod move_object;
-mod multipart_upload;
 mod save_key;
 mod stat;
 mod sync;
@@ -22,7 +21,9 @@ pub async fn execute_command(
     command: &Commands,
 ) -> Result<(), FsError> {
     match command {
-        Commands::Bucket { command } => bucket::execute_bucket_command(client, command).await,
+        Commands::Bucket { command } => {
+            bucket::execute_bucket_command(client, config, command).await
+        }
         Commands::Upload {
             local_path,
             object_name,
@@ -55,5 +56,6 @@ pub async fn execute_command(
             access_key,
             secret_key,
         } => save_key::save_key_to_keyring(access_key, secret_key).await,
+        Commands::Gui { .. } => Err(FsError::Other("GUI 应由主入口启动".to_string())),
     }
 }

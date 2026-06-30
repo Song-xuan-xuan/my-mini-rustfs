@@ -120,6 +120,17 @@ pub enum Commands {
         /// Secret Key
         secret_key: String,
     },
+
+    /// 启动本地浏览器 GUI
+    Gui {
+        /// 监听地址
+        #[arg(long, default_value = "127.0.0.1")]
+        host: String,
+
+        /// 监听端口
+        #[arg(long, default_value_t = 8080)]
+        port: u16,
+    },
 }
 
 #[derive(Subcommand)]
@@ -132,110 +143,14 @@ pub enum BucketCommands {
 
     /// 删除 bucket
     Delete { bucket: String },
+
+    /// 切换后续默认操作使用的 bucket
+    Use { bucket: String },
+
+    /// 查看当前默认 bucket
+    Current,
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{BucketCommands, Cli, Commands};
-    use clap::Parser;
-
-    #[test]
-    fn parses_bucket_create_command() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "bucket", "create", "demo-bucket"])
-            .expect("bucket create command should parse");
-
-        match cli.command {
-            Commands::Bucket {
-                command: BucketCommands::Create { bucket },
-            } => assert_eq!("demo-bucket", bucket),
-            _ => panic!("expected bucket create command"),
-        }
-    }
-
-    #[test]
-    fn parses_list_prefix_argument() {
-        let cli =
-            Cli::try_parse_from(["my-mini-fs", "list", "docs/"]).expect("list prefix should parse");
-
-        match cli.command {
-            Commands::List { prefix } => assert_eq!(Some("docs/".to_string()), prefix),
-            _ => panic!("expected list command with prefix"),
-        }
-    }
-
-    #[test]
-    fn parses_upload_without_object_name() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "upload", "/tmp/hello.txt"])
-            .expect("upload without object name should parse");
-
-        match cli.command {
-            Commands::Upload {
-                local_path,
-                object_name,
-            } => {
-                assert_eq!("/tmp/hello.txt", local_path);
-                assert_eq!(None, object_name);
-            }
-            _ => panic!("expected upload command"),
-        }
-    }
-
-    #[test]
-    fn parses_stat_command() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "stat", "hello.txt"])
-            .expect("stat command should parse");
-
-        match cli.command {
-            Commands::Stat { object_name } => assert_eq!("hello.txt", object_name),
-            _ => panic!("expected stat command"),
-        }
-    }
-
-    #[test]
-    fn parses_copy_command() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "cp", "hello.txt", "hello-copy.txt"])
-            .expect("copy command should parse");
-
-        match cli.command {
-            Commands::Copy {
-                source_key,
-                dest_key,
-            } => {
-                assert_eq!("hello.txt", source_key);
-                assert_eq!("hello-copy.txt", dest_key);
-            }
-            _ => panic!("expected copy command"),
-        }
-    }
-
-    #[test]
-    fn parses_move_command() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "mv", "hello.txt", "moved/hello.txt"])
-            .expect("move command should parse");
-
-        match cli.command {
-            Commands::Move {
-                source_key,
-                dest_key,
-            } => {
-                assert_eq!("hello.txt", source_key);
-                assert_eq!("moved/hello.txt", dest_key);
-            }
-            _ => panic!("expected move command"),
-        }
-    }
-
-    #[test]
-    fn parses_sync_command() {
-        let cli = Cli::try_parse_from(["my-mini-fs", "sync", "./local", "backup"])
-            .expect("sync command should parse");
-
-        match cli.command {
-            Commands::Sync { local_dir, prefix } => {
-                assert_eq!("./local", local_dir);
-                assert_eq!("backup", prefix);
-            }
-            _ => panic!("expected sync command"),
-        }
-    }
-}
+#[path = "cli_tests.rs"]
+mod tests;

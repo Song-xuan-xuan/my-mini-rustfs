@@ -1,15 +1,10 @@
-mod cli;
-mod client;
-mod commands;
-mod config;
-mod error;
-mod utils;
-
 use clap::Parser;
-use cli::Cli;
-use client::build_s3_client;
-use config::FsConfig;
-use error::FsError;
+use my_mini_fs::cli::{Cli, Commands};
+use my_mini_fs::client::build_s3_client;
+use my_mini_fs::commands;
+use my_mini_fs::config::FsConfig;
+use my_mini_fs::error::FsError;
+use my_mini_fs::web;
 
 #[tokio::main]
 async fn main() -> Result<(), FsError> {
@@ -20,6 +15,10 @@ async fn main() -> Result<(), FsError> {
     let cli = Cli::parse();
     let mut config = FsConfig::load()?;
     cli.apply_overrides(&mut config);
+
+    if let Commands::Gui { host, port } = &cli.command {
+        return web::serve(config, host, *port).await;
+    }
 
     let client = build_s3_client(&config).await;
     commands::execute_command(&client, &config, &cli.command).await

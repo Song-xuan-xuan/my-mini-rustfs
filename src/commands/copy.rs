@@ -1,5 +1,6 @@
 use crate::config::FsConfig;
 use crate::error::FsError;
+use crate::services::objects;
 use aws_sdk_s3::Client as S3Client;
 use tracing::info;
 
@@ -9,17 +10,7 @@ pub(super) async fn copy_object(
     source_key: &str,
     dest_key: &str,
 ) -> Result<(), FsError> {
-    let copy_source = format!("{}/{}", config.bucket, source_key);
-
-    client
-        .copy_object()
-        .bucket(&config.bucket)
-        .copy_source(copy_source)
-        .key(dest_key)
-        .send()
-        .await
-        .map_err(|e| FsError::CopyFailed(e.to_string()))?;
-
+    objects::copy_object(client, config, source_key, dest_key).await?;
     info!("复制成功: {} -> {}", source_key, dest_key);
     println!("复制成功: {} -> {}", source_key, dest_key);
     Ok(())

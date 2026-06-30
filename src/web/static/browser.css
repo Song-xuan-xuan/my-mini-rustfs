@@ -1,0 +1,52 @@
+.path-tools,
+#breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#breadcrumbs button,
+#upBtn {
+  min-height: 36px;
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text);
+}
+#breadcrumbs button.is-current {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+tbody tr.is-folder {
+  font-weight: 650;
+}
+.entry-name-cell {
+  align-items: center;
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+  width: 100%;
+}
+.entry-name-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-marker {
+  display: inline-block;
+  flex: 0 0 auto;
+  height: 14px;
+  width: 18px;
+  border: 2px solid var(--muted);
+  border-radius: 3px;
+}
+.entry-marker.folder {
+  border-color: var(--accent);
+  background: #e4f4f1;
+}
+.entry-marker.file {
+  width: 14px;
+  border-color: var(--border);
+  background: var(--surface-muted);
+}

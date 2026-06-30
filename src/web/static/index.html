@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>my-mini-fs GUI</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/browser.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>my-mini-fs</h1>
+          <p id="connectionText">连接中</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="currentBucketBadge" class="status-badge">Bucket: -</span>
+          <button id="refreshBtn" type="button">刷新</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="object-area" aria-labelledby="objectTitle">
+          <div class="toolbar">
+            <div>
+              <h2 id="objectTitle">对象</h2>
+              <p id="objectCount">0 个对象</p>
+            </div>
+            <div class="path-tools">
+              <button id="upBtn" type="button">上级</button>
+              <nav id="breadcrumbs" aria-label="当前目录"></nav>
+            </div>
+            <label class="field inline-field" for="prefixInput">
+              <span>当前目录</span>
+              <input id="prefixInput" type="text" placeholder="backup/" autocomplete="off" />
+            </label>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Size</th>
+                  <th>ETag</th>
+                  <th>Modified</th>
+                </tr>
+              </thead>
+              <tbody id="objectTable">
+                <tr>
+                  <td colspan="4" class="empty-cell">等待加载</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="inspector" aria-labelledby="detailTitle">
+          <div class="panel-header">
+            <h2 id="detailTitle">详情</h2>
+            <span id="selectedBadge">未选择</span>
+          </div>
+
+          <dl class="detail-list">
+            <dt>Key</dt>
+            <dd id="detailKey">-</dd>
+            <dt>Bucket</dt>
+            <dd id="detailBucket">-</dd>
+            <dt>Size</dt>
+            <dd id="detailSize">-</dd>
+            <dt>ETag</dt>
+            <dd id="detailEtag">-</dd>
+            <dt>SHA256</dt>
+            <dd id="detailSha">-</dd>
+            <dt>Last Modified</dt>
+            <dd id="detailModified">-</dd>
+          </dl>
+
+          <div class="button-row">
+            <button id="deleteBtn" type="button" class="danger">删除</button>
+          </div>
+        </aside>
+      </main>
+
+      <section class="actions-grid" aria-label="操作">
+        <form id="uploadForm" class="action-block">
+          <h3>上传文件</h3>
+          <label class="field">
+            <span>本地路径</span>
+            <input id="uploadPath" type="text" placeholder="/tmp/mini-fs-demo/hello.txt" />
+          </label>
+          <label class="field">
+            <span>对象名</span>
+            <input id="uploadObject" type="text" placeholder="hello.txt" />
+          </label>
+          <button type="submit">上传</button>
+        </form>
+
+        <form id="downloadForm" class="action-block">
+          <h3>下载文件</h3>
+          <label class="field">
+            <span>对象名</span>
+            <input id="downloadObject" type="text" placeholder="hello.txt" />
+          </label>
+          <label class="field">
+            <span>保存路径</span>
+            <input id="downloadPath" type="text" placeholder="/tmp/mini-fs-download/hello.txt" />
+          </label>
+          <button type="submit">下载</button>
+        </form>
+
+        <form id="copyMoveForm" class="action-block">
+          <h3>复制 / 移动</h3>
+          <label class="field">
+            <span>源对象</span>
+            <input id="sourceKey" type="text" placeholder="hello.txt" />
+          </label>
+          <label class="field">
+            <span>目标对象</span>
+            <input id="destKey" type="text" placeholder="backup/hello.txt" />
+          </label>
+          <div class="button-row">
+            <button id="copyBtn" type="button">复制</button>
+            <button id="moveBtn" type="button">移动</button>
+          </div>
+        </form>
+
+        <form id="directoryForm" class="action-block">
+          <h3>目录操作</h3>
+          <label class="field">
+            <span>本地目录</span>
+            <input id="directoryPath" type="text" placeholder="/tmp/mini-fs-demo" />
+          </label>
+          <label class="field">
+            <span>远程前缀</span>
+            <input id="directoryPrefix" type="text" placeholder="backup" />
+          </label>
+          <div class="button-row">
+            <button id="uploadDirBtn" type="button">上传目录</button>
+            <button id="syncBtn" type="button">同步</button>
+          </div>
+        </form>
+
+        <form id="bucketForm" class="action-block">
+          <h3>Bucket</h3>
+          <label class="field">
+            <span>Bucket 名称</span>
+            <input id="bucketName" type="text" />
+          </label>
+          <div class="button-row">
+            <button id="useBucketBtn" type="button">切换</button>
+            <button id="createBucketBtn" type="button">创建</button>
+            <button id="deleteBucketBtn" type="button" class="danger">删除</button>
+          </div>
+          <select id="bucketList" size="4" aria-label="Bucket 列表"></select>
+        </form>
+      </section>
+
+      <section class="activity" aria-labelledby="activityTitle">
+        <div class="panel-header">
+          <h2 id="activityTitle">活动</h2>
+          <button id="clearLogBtn" type="button">清空</button>
+        </div>
+        <ol id="activityLog"></ol>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+    <script src="/browser.js"></script>
+  </body>
+</html>
